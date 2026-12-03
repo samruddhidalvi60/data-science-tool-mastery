@@ -1,0 +1,30 @@
+import sqlite3, pandas as pd
+df = pd.read_csv("../data/telco_clean.csv")
+conn = sqlite3.connect("../data/telco.db")
+df.to_sql("customers", conn, if_exists="replace", index=False)
+
+def run(q):
+    return pd.read_sql_query(q, conn)
+
+run("""SELECT Contract, COUNT(*) AS customers, ROUND(AVG(Churn)*100,1) AS churn_pct
+       FROM customers GROUP BY Contract ORDER BY churn_pct DESC""")
+
+run("SELECT ROUND(SUM(MonthlyCharges),0) AS monthly_revenue_lost FROM customers WHERE Churn = 1")
+
+
+run("""SELECT COUNT(*) AS customers, ROUND(AVG(Churn)*100,1) AS churn_pct
+       FROM customers WHERE Contract='Month-to-month' AND InternetService='Fiber optic'""")
+
+run("""SELECT PaymentMethod, ROUND(AVG(Churn)*100,1) AS churn_pct,
+       RANK() OVER (ORDER BY AVG(Churn) DESC) AS rank
+       FROM customers GROUP BY PaymentMethod""")
+
+
+run("""SELECT InternetService, COUNT(*) AS customers, ROUND(AVG(Churn)*100,1) AS churn_pct
+       FROM customers GROUP BY InternetService HAVING COUNT(*) > 500""")
+
+run("""SELECT CASE WHEN tenure <= 12 THEN 'New (0-1yr)'
+                 WHEN tenure <= 48 THEN 'Mid (1-4yr)'
+                 ELSE 'Loyal (4yr+)' END AS segment,
+       COUNT(*) AS customers, ROUND(AVG(Churn)*100,1) AS churn_pct
+       FROM customers GROUP BY segment""")
